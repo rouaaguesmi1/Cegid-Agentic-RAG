@@ -1,101 +1,159 @@
-# RAG Intelligence System
+# Cegid Agentic RAG
 
-A full-stack retrieval-augmented generation application for asking questions over uploaded PDF documents. The system combines a FastAPI backend, a Next.js frontend, ChromaDB vector storage, BM25 sparse retrieval, optional Redis caching, Prometheus/Grafana monitoring, and optional fine-tuned Cegid model routing.
+An AI assistant for Cegid Retail documentation. You ask a question in English or French, and it answers from your PDFs. Each claim cites the document and page it came from. When the documents don't contain the answer, it says so instead of guessing.
 
-The application is designed as a document assistant: users sign in, upload PDFs, ask questions, inspect source chunks, generate summaries or reports, manage notes, view documents, and monitor retrieval/generation quality.
+The stack is FastAPI, Next.js, ChromaDB, BM25, a cross-encoder reranker, OpenAI or Ollama, and Redis, Prometheus, Grafana and MLflow for monitoring.
 
-## Repository Layout
+![Asking a question: the answer streams in with page-level citations, then sources, metrics and follow-up questions appear](docs/media/demo-ask-stream.gif)
 
-| Path | Purpose |
+## What it does
+
+- **Answers with citations.** Every key claim names its source, for example `(Cegid Retail Live Store Functional Documentation, p. 5)`. Click a source under the answer to open the PDF at that page.
+- **Hybrid retrieval.** Dense vector search and BM25 keyword search are fused with Reciprocal Rank Fusion, then reranked by a multilingual cross-encoder.
+- **Seven answer modes.** Options range from a quick single search to a multi-step agent that plans, searches again and checks its evidence. Auto picks one for you.
+- **Bilingual.** Ask in French or English and get the answer in the same language, whatever language the documents are in.
+- **Says when it doesn't know.** Off-topic questions get "I could not find relevant information" instead of an invented answer.
+- **A full workspace.** Chat history, generated reports and summaries with PDF export, notes, a document manager, voice input and read-aloud.
+- **Observable.** Each answer shows timing, grounding and source scores. Prometheus, Grafana and MLflow track the whole system.
+
+## Tour
+
+All screenshots come from the running app with the Cegid knowledge base loaded (68 PDFs, 14,015 indexed chunks).
+
+### Grounded answers you can check
+
+The answer cites the page behind each claim. The right panel shows how the answer was produced: mode, retrieval and generation time, best source match, and grounding, the share of answer words found in the sources.
+
+![A grounded answer with citations, sources used, extracted images, and the metrics panel](docs/media/03-grounded-answer.png)
+
+Open **View chunks** to read the exact passages the model was given, with their relevance scores:
+
+![Retrieved chunks with source, page and relevance score](docs/media/04-source-chunks.png)
+
+### Deep Think: multi-step reasoning
+
+For comparisons and questions that span documents, **Deep Think** plans its searches, runs more when the evidence is incomplete, and only then writes the answer. Each step is shown under **Reasoning**.
+
+![Deep Think comparing the Vertex and Avalara tax connectors, with the agent's search steps](docs/media/demo-deep-think.gif)
+
+![Finished Deep Think answer with structured comparison and four reasoning steps](docs/media/05-deep-think-reasoning.png)
+
+### French in, French out
+
+Auto mode detects the language and answers in it. Product and menu names keep their original spelling.
+
+![A French question about the 2026 electronic invoicing reform answered in French with citations](docs/media/06-french-answer.png)
+
+### It says when it doesn't know
+
+A question the documents can't answer is refused rather than answered from the model's general knowledge:
+
+![An off-topic question gets "I could not find relevant information in the available documents."](docs/media/07-out-of-scope-refusal.png)
+
+### Reports and summaries
+
+Turn a conversation into a structured report with an executive summary, key findings and citations. Each one is versioned and can be downloaded as a PDF.
+
+![A generated report on Data Streaming Y2](docs/media/08-report.png)
+
+### Notes, documents and help
+
+| Notes (exportable to PDF) | Document manager |
 | --- | --- |
-| `backend/` | FastAPI service, RAG engine, ingestion pipeline, auth, persistence, metrics, PDF/report tools. |
-| `frontend/` | Next.js 14 chat workspace with document upload, source inspection, reports, notes, profile, and metrics views. |
-| `fine_tuned/` | Cegid Retail fine-tuning pipeline, versioned dataset, evaluation reports, and optional local Cegid model package. |
-| `grafana/` | Prometheus scrape config and Grafana provisioning/dashboard files (local + Docker variants). |
-| `scripts/` | Helper scripts such as local monitoring startup. |
-| `Rapport/` | LaTeX report/thesis material for project documentation. |
-| `docker-compose.yml` | Optional Docker infrastructure for Redis, Prometheus, and Grafana. |
-| `logs/` | Local service logs created at runtime. |
+| ![Notes modal](docs/media/09-notes.png) | ![Document manager listing indexed PDFs with chunk and page counts](docs/media/10-documents.png) |
 
-Generated dependency/runtime folders such as `frontend/node_modules`, `frontend/.next`, `backend/venv`, `backend/__pycache__`, and local data under `backend/data` are not part of the source architecture.
+| Sign in | Help and support tickets |
+| --- | --- |
+| ![Login screen](docs/media/01-login.png) | ![Help modal with overview, how it works, contact and tickets](docs/media/11-help.png) |
 
-## High-Level Architecture
+### Monitoring
+
+The `/monitoring` page summarizes system health, knowledge-base size, latency and grounding trends, and per-session telemetry. It also links to Grafana, Prometheus and MLflow.
+
+![Infrastructure monitoring page](docs/media/12-monitoring.png)
+
+The provisioned Grafana dashboard covers queries per mode (answered and not found), latency, retrieval vs. generation time, token usage, grounding and retrieval score per mode, cache hits, and Redis and MLflow status:
+
+![Grafana RAG dashboard](docs/media/13-grafana.png)
+
+## Answer modes
+
+| Mode | In the UI | What it does | Typical time* |
+| --- | --- | --- | --- |
+| `auto` | Auto | Picks a mode from the question. | depends |
+| `fast` | Fast | One search, small context. | 2–8 s |
+| `classic` | Accurate | One search, reranked top 5. The default for factual questions. | 2–7 s |
+| `agentic` | Deep Think | Plans, searches several times, checks the evidence. Best for comparisons. | 10–30 s |
+| `research` | Research | Many search queries, wide context. | 20–35 s |
+| `analysis` | Analysis | Wide retrieval with a cross-document synthesis prompt. | 5–10 s |
+| `cegid` | Cegid Expert | Fine-tuned model on top of the same retrieval. Off by default, see [below](#fine-tuned-cegid-model). | — |
+
+\*Measured with `gpt-4o-mini` on this knowledge base. The first question after a backend start takes longer (about 15 s) while the reranker loads. A question repeated by the same user with no chat history is answered from the cache in about 2 s.
+
+Each mode can also produce a **summary** or a **report** instead of an answer (`output_mode`). Answers stream token by token over Server-Sent Events (`/api/v1/query/stream`).
+
+## Architecture
 
 ```mermaid
 flowchart LR
     U["User"] --> FE["Next.js frontend"]
     FE -->|/api/backend proxy or NEXT_PUBLIC_API_URL| API["FastAPI backend"]
-    API --> AUTH["SQLite auth and user workspace"]
+    API --> AUTH["SQLite: users, chats, notes, reports, metrics"]
     API --> ING["PDF ingestion"]
     ING --> OCR["Text, tables, OCR, images"]
     ING --> EMB["Embeddings"]
-    EMB --> CHROMA["ChromaDB persistent vector store"]
-    API --> EX["engine/executor.py\n(mode selection + routing)"]
-    EX --> RET["Hybrid retrieval: dense + BM25 + rerank"]
-    RET --> GEN["LLM generation: OpenAI or Ollama"]
-    RET --> CEGID["Fine-Tuned Cegid Model\n(RAG-grounded)"]
+    EMB --> CHROMA["ChromaDB vector store"]
+    API --> EX["engine/executor.py<br/>(mode selection, cache, routing)"]
+    EX --> RET["Hybrid retrieval:<br/>dense + BM25 → RRF → cross-encoder"]
+    RET --> GEN["LLM: OpenAI or Ollama"]
+    RET --> CEGID["Fine-tuned Cegid model<br/>(optional, RAG-grounded)"]
     GEN --> API
     CEGID --> API
     API --> MET["Metrics, logs, feedback"]
-    MET --> PROM["Prometheus and Grafana"]
+    MET --> PROM["Prometheus → Grafana"]
+    MET --> MLF["MLflow"]
 ```
 
-## Main Features
+| Path | Purpose |
+| --- | --- |
+| `backend/` | FastAPI service, RAG engine and modes, ingestion, auth, persistence, metrics, PDF and report tools. |
+| `frontend/` | Next.js chat workspace: upload, sources, reports, notes, profile, monitoring. |
+| `fine_tuned/` | Cegid Retail fine-tuning pipeline, dataset, evaluation reports and the optional model package. |
+| `grafana/` | Prometheus scrape config and Grafana provisioning and dashboard (local and Docker variants). |
+| `scripts/`, `run_services.ps1` | Start and stop the local backend and monitoring stack. |
+| `docs/media/` | Screenshots and GIFs used in this README. |
+| `Rapport/` | LaTeX project report. |
 
-- Authenticated user workspace with profile preferences.
-- PDF upload, ingestion, chunking, table extraction, OCR, and embedded image extraction.
-- Hybrid retrieval using dense ChromaDB search plus BM25 sparse search, fused with Reciprocal Rank Fusion and reranked.
-- Multiple answer modes: `fast`, `classic`, `agentic`, `research`, `analysis`, `auto`, and optional `cegid`.
-  - The `cegid` mode runs the **full RAG pipeline first** (hybrid retrieval → rerank → context window), then passes the retrieved context to the fine-tuned HuggingFace model. The model answers from the uploaded documentation, not purely from its training weights.
-- OpenAI primary provider with optional Ollama local provider/fallback.
-- Chat history, source citations, confidence-style metadata, feedback, notes, summaries, and full reports.
-- PDF document manager with authenticated view/download/delete.
-- Live metrics, offline retrieval evaluation, LIME reranker explanations, Prometheus scraping, and Grafana dashboards.
-- English/French UI labels and language-aware backend answer flow.
+## Quick start
 
-## Requirements
+### Requirements
 
-- Python 3.12 recommended.
-- Node.js 18+ or 20+.
-- Optional monitoring stack: Redis, Prometheus, Grafana, and MLflow (run locally or via Docker).
-- Docker Desktop only if you prefer containerized Redis/Prometheus/Grafana.
-- An LLM provider:
-  - OpenAI API key for OpenAI mode.
-  - Or a running Ollama server with chat and embedding models pulled.
-- Tesseract 5 with English and French, to read scanned pages (see [backend/README.md](backend/README.md#ocr)). Without it those pages are skipped.
+- Python 3.12 and Node.js 20+.
+- An LLM provider: an OpenAI API key, or a local [Ollama](https://ollama.com) with a chat model and an embedding model pulled.
+- Optional: Tesseract 5 with English and French, to read scanned pages (see [backend/README.md](backend/README.md#ocr)). Without it those pages are skipped.
+- Optional: Redis, Prometheus, Grafana and MLflow, installed natively or run with Docker.
 
-## Quick Start
+### 1. Configure
 
-### Option A — Local monitoring (recommended)
+Copy `backend/.env.example` to `backend/.env` and fill it in. Every variable is described in [backend/README.md](backend/README.md). Never commit real API keys.
 
-Install Redis, Prometheus, and Grafana natively, then start the local stack. Full steps are in [grafana/README.md](grafana/README.md).
+```env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your_key_here
+OPENAI_CHAT_MODEL=gpt-4o-mini
+OPENAI_EMBED_MODEL=text-embedding-3-small
+```
 
-Quick helper (backend + Redis + Prometheus + Grafana + MLflow):
+### 2. Start the backend and monitoring
+
+**Windows, native services (recommended):** this starts the backend, Redis, Prometheus, Grafana and MLflow. A service is skipped if its port is already in use. Setup steps are in [grafana/README.md](grafana/README.md).
 
 ```powershell
 .\run_services.ps1          # start
 .\run_services.ps1 -Stop    # stop what it started
 ```
 
-A service is skipped if another program already uses its port.
-
-Start the frontend as below. Use the app footer or `/monitoring` to open Grafana, Prometheus, MLflow, and Redis logs.
-
-### Option B — Docker monitoring (optional)
-
-```powershell
-# or put GRAFANA_ADMIN_PASSWORD=... in a .env file at the project root
-$env:GRAFANA_ADMIN_PASSWORD = "choose-a-password"
-docker compose up -d
-```
-
-Uses `grafana/prometheus.docker.yml` and `grafana/provisioning-docker/`. Do not run this alongside native Prometheus/Grafana on the same ports.
-
-### Backend and frontend
-
-Copy `backend/.env.example` to `backend/.env` and fill it in. All variables are described in [backend/README.md](backend/README.md). Do not commit real API keys.
-
-Install and run the backend:
+**Backend only:**
 
 ```powershell
 cd backend
@@ -105,9 +163,14 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-Do not run `python ingest_all.py` while the backend is running: two processes writing the same index damage it. See [One writer per collection](backend/README.md#one-writer-per-collection).
+**Docker monitoring (optional):** don't run it alongside native Prometheus or Grafana on the same ports.
 
-Install and run the frontend in a second terminal:
+```powershell
+$env:GRAFANA_ADMIN_PASSWORD = "choose-a-password"   # or put it in .env at the project root
+docker compose up -d
+```
+
+### 3. Start the frontend
 
 ```powershell
 cd frontend
@@ -115,51 +178,66 @@ npm install
 npm run dev
 ```
 
-Open the app at:
+### 4. Use it
 
-- Frontend: `http://localhost:3000`
-- Backend health: `http://localhost:8000/health`
-- Backend OpenAPI docs: `http://localhost:8000/docs`
-- Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3001`, user `admin`, password from `GRAFANA_ADMIN_PASSWORD`
-- MLflow: `http://localhost:5000`
-- Monitoring hub (Redis logs + links): `http://localhost:3000/monitoring`
+1. Open http://localhost:3000, sign up, and log in.
+2. Drop PDFs into **Sources** in the left sidebar and wait for them to show `ready`.
+3. Pick a mode in the right panel and ask a question.
 
-## Typical Workflow
+| Service | URL |
+| --- | --- |
+| App | http://localhost:3000 |
+| Monitoring hub | http://localhost:3000/monitoring |
+| Backend health / readiness | http://localhost:8000/health, http://localhost:8000/health/ready |
+| API docs (OpenAPI) | http://localhost:8000/docs |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3001 (user `admin`, password from `GRAFANA_ADMIN_PASSWORD`) |
+| MLflow | http://localhost:5000 |
 
-1. Run `.\run_services.ps1` locally **or** run `docker compose up -d` and start the backend separately.
-2. Start the frontend on port `3000`.
-3. Register or log in from the frontend.
-4. Upload one or more PDFs from the left sidebar or chat input.
-5. Wait for ingestion to finish.
-6. Ask a question and choose a mode from the right panel.
-7. Inspect retrieved chunks, reasoning steps, metrics, notes, reports, and source PDFs.
+To index a folder of PDFs in bulk, stop the backend first, then run `python ingest_all.py`. Two processes writing the same index damage it: see [One writer per collection](backend/README.md#one-writer-per-collection).
 
-## Configuration Summary
+## Tested scenarios
 
-The backend reads configuration from `backend/config.py` and environment variables loaded from `backend/.env`.
+Every feature in this README was exercised end to end against the running stack on 17 December 2026, through the API and in the browser. Results:
 
-Common backend variables:
+| Area | Scenario | Result |
+| --- | --- | --- |
+| Answering | Accurate, Fast, Deep Think, Research, Analysis and Auto modes | Grounded, cited answers |
+| | Streaming over SSE | Status and token events, then the final answer |
+| | French question in Auto mode | Answered in French with citations |
+| | Off-topic question | Refused with "not found" |
+| | Same question asked again (new chat, same user) | Served from cache in about 2 s |
+| Outputs | Summary and full report, PDF export of reports and notes | Generated and valid PDFs |
+| Workspace | Sign up and login, chats, notes CRUD, feedback, follow-up suggestions, translation, text-to-speech, support tickets | Working |
+| Explainability | LIME attribution for the reranker (`/explain/{id}`) | Working |
+| Monitoring | `/health/ready`, `/system/health`, metrics history and sessions, Prometheus, Grafana, MLflow | Working |
+
+What the tests showed about usage:
+
+- **Pick Deep Think for "what changed between versions" questions.** Release notes are often tables. A single search can retrieve the right documents and still not hold enough text to compare them, in which case Accurate and Analysis answer "not found". Deep Think searches again and usually gets there.
+- **Grounding is a word-overlap estimate, not a fact check.** Use the citations to verify important answers.
+
+## Configuration
+
+The backend reads `backend/config.py`, overridden by environment variables from `backend/.env`.
 
 ```env
-LLM_PROVIDER=openai
-OPENAI_API_KEY=your_key_here
-OPENAI_CHAT_MODEL=gpt-4o-mini
-OPENAI_EMBED_MODEL=text-embedding-3-small
-FALLBACK_TO_OLLAMA=true
+LLM_PROVIDER=openai              # openai | ollama
+FALLBACK_TO_OLLAMA=false
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_CHAT_MODEL=llama3
 OLLAMA_EMBED_MODEL=nomic-embed-text
+COLLECTION_NAME=documents        # ChromaDB collection to search
 TOP_K_DENSE=10
 TOP_K_BM25=10
 TOP_K_FINAL=5
 ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-ADMIN_USERNAMES=
+ADMIN_USERNAMES=                 # can delete shared documents and read Redis logs
 FINE_TUNED_CEGID_ENABLED=false
 FINE_TUNED_CEGID_MODEL_PATH=
 ```
 
-The frontend reads:
+The frontend reads `frontend/.env.local`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000
@@ -168,37 +246,30 @@ NEXT_PUBLIC_PROMETHEUS_URL=http://localhost:9090
 NEXT_PUBLIC_MLFLOW_URL=http://localhost:5000
 ```
 
-When `NEXT_PUBLIC_API_URL` is not set, the frontend uses its Next.js rewrite from `/api/backend/*` to `http://localhost:8000/api/v1/*`.
+Without `NEXT_PUBLIC_API_URL`, the frontend proxies `/api/backend/*` to `http://localhost:8000/api/v1/*`.
 
-## Data and Persistence
+## Data and persistence
 
-Backend runtime data lives under `backend/data/`:
+Runtime data lives in `backend/data/` and is ignored by Git. It can contain sensitive document content.
 
 | Path | Contents |
 | --- | --- |
-| `backend/data/rag_system.db` | SQLite database for users, chats, messages, files, reports, notes, feedback, audit trails, and RAG metrics. |
-| `backend/data/chroma/` | Persistent ChromaDB vector index. |
-| `backend/data/uploads/` | Uploaded PDF files. |
-| `backend/data/images/` | Extracted embedded images from PDFs. |
-| `backend/data/logs/` | Local backend logs. |
-| `backend/data/*.json`, `*.jsonl` | Legacy or auxiliary metadata stores. |
-
-These are local runtime artifacts and are ignored by Git.
+| `rag_system.db` | SQLite: users, sessions, chats, messages, files, reports, notes, feedback, audit trails, RAG metrics, tickets. |
+| `chroma/` | Persistent ChromaDB vector index. |
+| `uploads/` | Uploaded PDFs. |
+| `images/` | Images extracted from PDFs. |
+| `reingest_cache/` | Cached extraction results for `reingest.py`. |
 
 ## Testing
 
-Backend tests and lint:
-
 ```powershell
+# backend
 cd backend
 pip install -r requirements-dev.txt
 pytest
 ruff check .
-```
 
-Frontend:
-
-```powershell
+# frontend
 cd frontend
 npm run typecheck
 npm run lint
@@ -206,60 +277,42 @@ npm test
 npm run build
 ```
 
-CI runs the same checks on every push (`.github/workflows/ci.yml`).
+CI runs the same checks on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Offline retrieval evaluation is in [backend/eval/](backend/eval/).
 
-There is no dedicated frontend test script in `package.json` at the moment.
+## Fine-tuned Cegid model
 
-## Fine-Tuned Cegid Model
+The optional `cegid` mode is backed by [fine_tuned/](fine_tuned/): the PDF-to-dataset pipeline, QLoRA training, evaluation reports and the exported model. It is **RAG-grounded**: the same hybrid retrieval runs first, and the retrieved context goes into the fine-tuned model's prompt, so it answers from your documents and not only from its training weights.
 
-The optional `cegid` mode is backed by the `fine_tuned/` package. That folder contains the PDF-to-dataset pipeline, JSON schemas, prompt engine, QLoRA training script, evaluation reports, and the exported `models/1.0.0/rag_model` package.
-
-### RAG-Fused Architecture
-
-The Cegid mode is **fully integrated with the RAG pipeline**. When a query is routed to `cegid` mode, the system:
-
-1. Runs `hybrid_retrieve()` (dense ChromaDB + BM25, fused with RRF, reranked)
-2. Builds the context window via `build_context()` (token-budget aware)
-3. Injects the retrieved context into the fine-tuned model's system prompt
-4. The model answers **from the uploaded documentation** — not from its training weights alone
-
-Context reduces wrong answers but does not rule them out.
-
-### Enabling the Cegid Mode
-
-**Keep this mode disabled for now.** Model `1.0.0` saw about 6% of its training data and scored 0.42 on a small test: see [fine_tuned/README.md](fine_tuned/README.md). After retraining, set in `backend/.env`:
+**Keep this mode disabled for now.** Model `1.0.0` saw about 6% of its training data and scored 0.42 on a small test (see [fine_tuned/README.md](fine_tuned/README.md)). While it is disabled, choosing Cegid Expert falls back to classic mode. The API response includes a `notice` saying so, but the UI does not show it yet. After retraining, enable it in `backend/.env`:
 
 ```env
 FINE_TUNED_CEGID_ENABLED=true
-FINE_TUNED_CEGID_MODEL_PATH=C:\Users\rouaa\OneDrive\Documents\rag-system\fine_tuned\models\1.0.0\rag_model\merged
+FINE_TUNED_CEGID_MODEL_PATH=<path to>\fine_tuned\models\1.0.0\rag_model\merged
 ```
 
-See [fine_tuned/README.md](fine_tuned/README.md) for the detailed pipeline and current model status.
+## Security notes
 
-## Documentation
-
-- [Backend README](backend/README.md): API, engine, ingestion, storage, metrics, environment variables, and backend operations.
-- [Frontend README](frontend/README.md): UI structure, state management, API client, setup, environment, and troubleshooting.
-- [Fine-Tuned README](fine_tuned/README.md): Cegid Retail PDF extraction, dataset generation, QLoRA training, evaluation, and backend integration.
-- `Rapport/`: LaTeX project report.
-
-## Security Notes
-
-- Keep `backend/.env` and `frontend/.env.local` out of version control.
-- Do not paste real API keys into README files, commits, screenshots, or issue reports.
-- Login returns a random token that expires after `SESSION_TTL_HOURS`. Use HTTPS if the app is reachable from other machines.
-- Documents uploaded by a user are private to that user. Documents without an owner are shared with everyone, and only users in `ADMIN_USERNAMES` can delete them.
-- With `LLM_PROVIDER=openai`, questions and document excerpts are sent to OpenAI.
-- Uploaded PDFs, extracted images, ChromaDB indexes, and SQLite databases may contain sensitive document content.
+- Keep `backend/.env` and `frontend/.env.local` out of version control. Never put real keys in READMEs, commits or screenshots.
+- Login returns a random session token that expires after `SESSION_TTL_HOURS`. Use HTTPS if the app is reachable from other machines.
+- Documents a user uploads are private to that user. Documents without an owner are shared with everyone, and only users in `ADMIN_USERNAMES` can delete them.
+- With `LLM_PROVIDER=openai`, questions and document excerpts are sent to OpenAI. Use Ollama to keep everything local.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| Frontend shows backend connection errors | Confirm the backend is running on `http://localhost:8000` and `NEXT_PUBLIC_API_URL` is correct. |
-| Upload succeeds but queries find nothing | Confirm ingestion reached `ready`, ChromaDB has chunks, and BM25 rebuilt successfully. |
-| OpenAI calls fail | Confirm `OPENAI_API_KEY`, `LLM_PROVIDER=openai`, and model names are valid. |
-| Ollama calls fail | Start Ollama and pull both chat and embedding models. |
-| Metrics dashboards are empty | Visit `/metrics` on the backend, confirm Prometheus target `localhost:8000` (local) or `host.docker.internal:8000` (Docker), then run a query. |
-| PDF OCR is weak | Install Tesseract with English and French and check `tesseract --list-langs`. |
-| Answers say "not found" for documents you know are indexed; `/health/ready` is 503 | The vector index is damaged. Rebuild it with `python reingest.py --apply` and set `COLLECTION_NAME=documents_v2`. |
+| Frontend shows connection errors | The backend is running on `http://localhost:8000` and `NEXT_PUBLIC_API_URL` is correct. |
+| `/health/ready` returns 503 with `unreadable_in_sample` > 0, answers are weak or "not found" for indexed topics, or some questions fail with "could not be answered" | The vector index is damaged and dense search fails, leaving BM25 only. Stop writers, run `python reingest.py` (dry run with a cost estimate), then `python reingest.py --apply`, set `COLLECTION_NAME=documents_v2` in `backend/.env` and restart. The old collection is left untouched, so you can switch back. |
+| Upload succeeds but queries find nothing | Ingestion reached `ready`, ChromaDB has chunks, and BM25 rebuilt. |
+| OpenAI calls fail | `OPENAI_API_KEY`, `LLM_PROVIDER=openai` and the model names. |
+| Ollama calls fail | Ollama is running and both the chat and embedding models are pulled. |
+| Grafana dashboards are empty | `http://localhost:8000/metrics` responds, the Prometheus target is `localhost:8000` (local) or `host.docker.internal:8000` (Docker), and at least one question has been asked. |
+| OCR is weak | Tesseract has English and French: `tesseract --list-langs`. |
+
+## Documentation
+
+- [Backend README](backend/README.md): API, engine, ingestion, storage, metrics, environment variables, operations.
+- [Frontend README](frontend/README.md): UI structure, state, API client, setup, troubleshooting.
+- [Fine-tuned README](fine_tuned/README.md): Cegid dataset generation, QLoRA training, evaluation, integration.
+- [Grafana README](grafana/README.md): native monitoring setup.
+- `Rapport/`: LaTeX project report.
