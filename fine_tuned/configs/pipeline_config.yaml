@@ -1,0 +1,76 @@
+# ─────────────────────────────────────────────────
+# Pipeline-Level Configuration
+# Controls the overall orchestration behavior
+# ─────────────────────────────────────────────────
+
+pipeline:
+  name: "Cegid Retail Fine-Tuning"
+  version: "1.0.0"
+  language: "fr"                # primary documentation language
+  base_model: "Qwen2.5-7B-Instruct"
+
+  # Which phases to run by default
+  phases:
+    extract_pdfs:         true
+    analyze_images:       true
+    semantic_chunking:    true
+    metadata_engineering: true
+    generate_dataset:     true
+    quality_control:      true
+    dataset_stats:        true
+    fine_tune:            false  # set true when ready to train
+    evaluate:             false  # set true after training
+    export_gguf:          false  # set true after evaluation
+
+  # Stop on first failure
+  stop_on_failure: false
+
+  # Resume from checkpoint if a phase was interrupted
+  resume: true
+
+llm:
+  # For dataset generation (Phase 5)
+  preferred_backend: "openai"   # openai | ollama
+  openai_model: "gpt-4o-mini"
+  ollama_model: "llama3"
+  max_retries: 3
+  request_delay_seconds: 0.5   # throttle to avoid rate limits
+
+  # Per-chunk generation settings
+  types_per_chunk:
+    - direct_qa
+    - procedural
+    - troubleshooting
+    - comparison
+    - summarization
+    - expert_explanation
+    - scenario_based
+    - multi_hop
+
+  # Skip types for very short chunks (< 200 tokens)
+  short_chunk_types:
+    - direct_qa
+    - summarization
+
+integration:
+  # RAG system settings (Phase 12)
+  rag_base_url: "http://localhost:8000"
+  rag_enabled: true
+  rag_confidence_threshold: 0.7
+
+  # Routing fallback order
+  fallback_chain:
+    - rag
+    - fine_tuned_gguf
+    - fine_tuned_hf
+    - ollama_base
+
+  # Preferred GGUF quantization for inference
+  preferred_quant: "Q4_K_M"
+
+hardware:
+  # Auto-detected at runtime, but can be overridden
+  use_gpu: true
+  gpu_device: 0
+  n_threads_cpu: 8             # for GGUF CPU inference
+  dataloader_workers: 2

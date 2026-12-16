@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CegidChunk",
+  "description": "Global data contract for a semantic chunk from Cegid Retail documentation. ALL pipeline stages must conform to this schema.",
+  "type": "object",
+  "required": [
+    "id",
+    "source_file",
+    "product",
+    "module",
+    "section",
+    "subsection",
+    "text",
+    "tables",
+    "images",
+    "language",
+    "token_count"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique SHA-256 hash: sha256(source_file + chunk_index + text[:100])",
+      "pattern": "^[a-f0-9]{16,64}$"
+    },
+    "source_file": {
+      "type": "string",
+      "description": "Absolute or project-relative path to source PDF",
+      "minLength": 1
+    },
+    "product": {
+      "type": "string",
+      "description": "Cegid product family",
+      "enum": ["Cegid Retail Y2", "Cegid Retail", "Cegid POS", "Cegid Business",
+               "Cegid Xpress", "Cegid Fashion", "YourCegid", "Unknown"],
+      "default": "Cegid Retail"
+    },
+    "module": {
+      "type": "string",
+      "description": "Functional module within the product",
+      "enum": [
+        "POS", "Inventory", "CRM", "Purchasing", "Reporting",
+        "Configuration", "Security", "Integration", "Returns",
+        "Promotions", "General", "Unknown"
+      ]
+    },
+    "section": {
+      "type": "string",
+      "description": "Top-level document section heading"
+    },
+    "subsection": {
+      "type": "string",
+      "description": "Sub-level heading within the section"
+    },
+    "breadcrumb": {
+      "type": "string",
+      "description": "Full heading path, e.g. 'Inventory > Stock Management > Synchronization'"
+    },
+    "text": {
+      "type": "string",
+      "description": "Cleaned, deduplicated text content of the chunk",
+      "minLength": 50
+    },
+    "tables": {
+      "type": "array",
+      "description": "Structured table objects (never raw strings)",
+      "items": {
+        "type": "object",
+        "required": ["headers", "rows"],
+        "properties": {
+          "headers": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          },
+          "caption": {"type": "string"},
+          "table_index": {"type": "integer"}
+        }
+      }
+    },
+    "images": {
+      "type": "array",
+      "description": "Image objects embedded in the chunk — never isolated paths",
+      "items": {
+        "type": "object",
+        "required": ["image_path", "ocr_text", "description", "semantic_role"],
+        "properties": {
+          "image_path": {
+            "type": "string",
+            "description": "Relative path from fine_tuned root"
+          },
+          "ocr_text": {
+            "type": "string",
+            "description": "Text extracted from image via OCR"
+          },
+          "description": {
+            "type": "string",
+            "description": "Natural language description from VLM (Qwen-VL / InternVL)"
+          },
+          "semantic_role": {
+            "type": "string",
+            "enum": ["ui", "diagram", "flowchart", "screenshot", "chart", "icon", "other"]
+          },
+          "ui_elements": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "workflow_steps": {
+            "type": "array",
+            "items": {"type": "string"}
+          }
+        }
+      }
+    },
+    "language": {
+      "type": "string",
+      "description": "ISO 639-1 language code",
+      "enum": ["fr", "en", "fr-en", "unknown"],
+      "default": "fr"
+    },
+    "token_count": {
+      "type": "integer",
+      "description": "Approximate token count for the text field",
+      "minimum": 1
+    },
+    "version": {
+      "type": "string",
+      "description": "Cegid product version extracted from content (e.g. Y2, Y3)"
+    },
+    "page_start": {
+      "type": "integer",
+      "description": "Starting page number in source PDF"
+    },
+    "page_end": {
+      "type": "integer",
+      "description": "Ending page number in source PDF"
+    },
+    "chunk_index": {
+      "type": "integer",
+      "description": "Sequential index of this chunk within the source document"
+    },
+    "cleaning_version": {
+      "type": "string",
+      "description": "Version of the cleaning pipeline applied to this chunk"
+    },
+    "extraction_backend": {
+      "type": "string",
+      "description": "Backend used to extract this content",
+      "enum": ["docling", "marker", "pymupdf", "pdfplumber", "unknown"]
+    }
+  }
+}

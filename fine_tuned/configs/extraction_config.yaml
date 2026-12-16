@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────
+# Phase 1-4: Extraction & Chunking Configuration
+# ─────────────────────────────────────────────────
+
+paths:
+  data_dir: "data/Cegid Production"
+  output_markdown: "extracted/markdown"
+  output_images: "extracted/images"
+  output_tables: "extracted/tables"
+  output_metadata: "extracted/metadata"
+
+extraction:
+  backends:               # ordered fallback chain
+    - docling
+    - marker
+    - pymupdf
+    - pdfplumber
+  extract_images: true
+  extract_tables: true
+  extract_captions: true
+  extract_code_snippets: true
+  dpi: 200                # image resolution for extraction
+  min_image_size_kb: 5   # skip tiny icons
+  ocr_language: "fra+eng" # Tesseract language codes
+
+chunking:
+  strategy: "semantic"    # semantic | fixed | sliding
+  min_tokens: 150
+  max_tokens: 512
+  overlap_tokens: 50
+  respect_headings: true
+  respect_tables: true    # never split a table across chunks
+  heading_levels: [1, 2, 3, 4]
+
+metadata:
+  product_default: "Cegid Retail"
+  version_patterns:       # regex patterns to extract version
+    - 'Y\d+(\.\d+)*'
+    - 'v\d+(\.\d+)*'
+    - '\d{4}\.\d+'
+  section_separator: " > "
+
+image_analysis:
+  enabled: false
+  model: "Qwen/Qwen-VL-Chat"   # primary VLM
+  fallback_model: "llava"       # Ollama fallback
+  max_new_tokens: 512
+  describe_ui: true
+  extract_workflow_steps: true
+  run_ocr_on_images: true
+
+logging:
+  level: "INFO"
+  log_file: "extracted/metadata/extraction.log"

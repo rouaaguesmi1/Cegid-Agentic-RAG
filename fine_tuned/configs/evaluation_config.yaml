@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────
+# Evaluation Configuration — Phase 10
+# ─────────────────────────────────────────────────
+
+paths:
+  benchmarks_dir: "evaluation/benchmarks"
+  reports_dir: "evaluation/reports"
+  hallucination_dir: "evaluation/hallucination_tests"
+  model_path: "models/merged"
+  gguf_model: "models/gguf/model-Q4_K_M.gguf"
+
+metrics:
+  rouge:
+    types: [rouge1, rouge2, rougeL]
+  bertscore:
+    model_type: "microsoft/deberta-xlarge-mnli"
+    lang: "fr"    # Cegid docs are primarily French
+  exact_match: true
+  f1_token: true
+  hallucination:
+    enabled: true
+    nli_model: "cross-encoder/nli-deberta-v3-base"
+    threshold: 0.5
+
+benchmark_sets:
+  beginner:
+    description: "Basic configuration questions"
+    file: "evaluation/benchmarks/beginner.jsonl"
+    weight: 0.2
+  intermediate:
+    description: "Workflow and process questions"
+    file: "evaluation/benchmarks/intermediate.jsonl"
+    weight: 0.3
+  expert:
+    description: "Architecture and advanced questions"
+    file: "evaluation/benchmarks/expert.jsonl"
+    weight: 0.3
+  troubleshooting:
+    description: "Error diagnosis and debugging"
+    file: "evaluation/benchmarks/troubleshooting.jsonl"
+    weight: 0.2
+
+generation:
+  max_new_tokens: 512
+  temperature: 0.1
+  top_p: 0.9
+  repetition_penalty: 1.1
+  do_sample: false     # greedy for evaluation
+
+report:
+  format: "html"
+  output_file: "evaluation/reports/evaluation_report.html"
+  include_examples: true
+  num_examples_per_category: 5

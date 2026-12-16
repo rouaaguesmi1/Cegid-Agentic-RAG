@@ -1,0 +1,6 @@
+{
+  "bucket": "workflow_understanding",
+  "count": 23,
+  "avg_rougeL": 0.2706,
+  "accuracy": 0.3913
+}

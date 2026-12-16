@@ -1,0 +1,2 @@
+{"example": true, "reviewed": false, "question": "EXAMPLE ONLY: How do I do X in the product?", "language": "en", "relevant": [{"source": "EXAMPLE_document.pdf", "page": 12}]}
+{"example": true, "reviewed": false, "question": "EXEMPLE UNIQUEMENT : Comment configurer Y ?", "language": "fr", "relevant": [{"source": "EXAMPLE_guide.pdf", "page": 3}, {"source": "EXAMPLE_annexe.pdf"}]}

@@ -1,0 +1,6 @@
+{
+  "bucket": "factual_accuracy",
+  "count": 20,
+  "avg_rougeL": 0.3071,
+  "accuracy": 0.6
+}

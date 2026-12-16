@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CegidQAPair",
+  "description": "Global data contract for a QA training pair. All generated pairs MUST validate against this schema before entering the training pipeline.",
+  "type": "object",
+  "required": [
+    "id",
+    "instruction",
+    "response",
+    "type",
+    "difficulty",
+    "source_chunk_id",
+    "confidence_score",
+    "generation_prompt_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "SHA-256 hash of source_chunk_id + type + instruction[:50]",
+      "pattern": "^[a-f0-9]{16,64}$"
+    },
+    "instruction": {
+      "type": "string",
+      "description": "The user question or instruction",
+      "minLength": 15,
+      "maxLength": 1000
+    },
+    "response": {
+      "type": "string",
+      "description": "The expected model answer — MUST be grounded in source chunk only",
+      "minLength": 30,
+      "maxLength": 4000
+    },
+    "type": {
+      "type": "string",
+      "description": "Instruction category",
+      "enum": [
+        "qa",
+        "troubleshooting",
+        "procedure",
+        "comparison",
+        "scenario",
+        "multi_hop",
+        "summarization",
+        "expert_explanation"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "Task difficulty level",
+      "enum": ["basic", "intermediate", "advanced"]
+    },
+    "source_chunk_id": {
+      "type": "string",
+      "description": "ID of the chunk this QA pair was generated from",
+      "pattern": "^[a-f0-9]{16,64}$"
+    },
+    "confidence_score": {
+      "type": "number",
+      "description": "LLM self-assessed confidence that the response is grounded (0.0–1.0)",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "generation_prompt_version": {
+      "type": "string",
+      "description": "Semantic version of the prompt template used (e.g. '1.2.0')",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "messages": {
+      "type": "array",
+      "description": "Chat-format messages for direct use in SFT training",
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"type": "string", "enum": ["system", "user", "assistant"]},
+          "content": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Inherited metadata from source chunk",
+      "properties": {
+        "product":    {"type": "string"},
+        "module":     {"type": "string"},
+        "section":    {"type": "string"},
+        "subsection": {"type": "string"},
+        "version":    {"type": "string"},
+        "source_file":{"type": "string"},
+        "language":   {"type": "string"}
+      }
+    },
+    "quality_flags": {
+      "type": "object",
+      "description": "Quality control flags set during validation",
+      "properties": {
+        "has_hallucination_marker": {"type": "boolean", "default": false},
+        "is_near_duplicate":        {"type": "boolean", "default": false},
+        "is_too_short":             {"type": "boolean", "default": false},
+        "is_grounded":              {"type": "boolean", "default": true},
+        "passed_nli_check":         {"type": "boolean", "default": true}
+      }
+    },
+    "dataset_version": {
+      "type": "string",
+      "description": "Dataset version this pair belongs to (e.g. 'v1')"
+    }
+  }
+}

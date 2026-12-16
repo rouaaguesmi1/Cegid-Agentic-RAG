@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DatasetMetadata",
+  "description": "Versioning metadata for every dataset version produced by the pipeline.",
+  "type": "object",
+  "required": [
+    "dataset_version",
+    "chunking_strategy",
+    "prompt_version",
+    "source_hash",
+    "created_at"
+  ],
+  "properties": {
+    "dataset_version": {
+      "type": "string",
+      "description": "Semantic dataset version (e.g. 'v1', 'v2')",
+      "pattern": "^v\\d+$"
+    },
+    "chunking_strategy": {
+      "type": "string",
+      "description": "Chunking method used to produce this version",
+      "enum": ["semantic_section", "semantic_heading", "semantic_table", "fixed", "sliding"]
+    },
+    "prompt_version": {
+      "type": "string",
+      "description": "Version of the prompt engine used for QA generation",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "source_hash": {
+      "type": "string",
+      "description": "MD5/SHA-256 hash of the data directory at the time of creation — detects source drift"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of dataset creation"
+    },
+    "pipeline_config": {
+      "type": "object",
+      "description": "Copy of the pipeline_config.yaml used to produce this version"
+    },
+    "statistics": {
+      "type": "object",
+      "properties": {
+        "total_source_pdfs": {"type": "integer"},
+        "total_chunks":      {"type": "integer"},
+        "total_qa_pairs":    {"type": "integer"},
+        "train_size":        {"type": "integer"},
+        "validation_size":   {"type": "integer"},
+        "test_size":         {"type": "integer"},
+        "avg_chunk_tokens":  {"type": "number"},
+        "avg_response_tokens":{"type": "number"},
+        "type_distribution": {"type": "object"},
+        "module_distribution":{"type": "object"},
+        "language_distribution":{"type": "object"}
+      }
+    },
+    "cleaning": {
+      "type": "object",
+      "properties": {
+        "cleaning_version":           {"type": "string"},
+        "chunks_before_cleaning":     {"type": "integer"},
+        "chunks_after_cleaning":      {"type": "integer"},
+        "duplicates_removed":         {"type": "integer"},
+        "noise_removed":              {"type": "integer"}
+      }
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "qa_before_validation": {"type": "integer"},
+        "qa_after_validation":  {"type": "integer"},
+        "rejection_rate":       {"type": "number"},
+        "hallucination_rate":   {"type": "number"},
+        "avg_confidence_score": {"type": "number"}
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "description": "Data lineage tracking",
+      "properties": {
+        "parent_version":     {"type": ["string", "null"]},
+        "changes_from_parent":{"type": "string"},
+        "git_commit":         {"type": "string"}
+      }
+    }
+  }
+}

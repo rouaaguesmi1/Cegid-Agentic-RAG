@@ -1,0 +1,58 @@
+======================================================================
+CEGID RAG MODEL - TOKEN AUDIT REPORT
+======================================================================
+
+Dataset Statistics:
+   Total records: 27,413
+   Tokenizer: C:\Users\rouaa\OneDrive\Documents\rag-system\fine_tuned\models\1.0.0\rag_model\merged
+   Processing time: 6112.44 seconds
+   Processing rate: 4 records/sec
+
+Token Counts (Exact):
+   Average: 38.69 tokens
+   Median: 37 tokens
+   P95: 57 tokens
+   P99: 77 tokens
+   Range: 12 - 524 tokens
+   Std Dev: +-16.13 tokens
+
+Breakdown:
+   Instruction avg: 12.63 tokens
+   Response avg: 26.07 tokens
+   Approximation error: 28.03%
+
+By Question Type:
+   procedure: 4,596 items, avg 40.06 tokens (min 15-524)
+   scenario: 3,014 items, avg 42.52 tokens (min 17-250)
+   qa: 5,972 items, avg 30.73 tokens (min 12-368)
+   summarization: 3,550 items, avg 40.03 tokens (min 16-171)
+   expert_explanation: 3,341 items, avg 39.68 tokens (min 18-455)
+   comparison: 3,874 items, avg 42.92 tokens (min 18-253)
+   troubleshooting: 2,897 items, avg 38.92 tokens (min 19-400)
+   multi_hop: 169 items, avg 65.96 tokens (min 27-230)
+
+By Difficulty:
+   basic: 20,022 items, avg 37.42 tokens
+   advanced: 3,510 items, avg 40.95 tokens
+   intermediate: 3,881 items, avg 43.23 tokens
+
+Token Distribution:
+   0-50    : 24,610 ( 89.8%) ###################################-----
+   51-100  :  2,675 (  9.8%) ###-------------------------------------
+   101-200 :     80 (  0.3%) ----------------------------------------
+   201-400 :     42 (  0.2%) ----------------------------------------
+   401-600 :      6 (  0.0%) ----------------------------------------
+   601-800 :      0 (  0.0%) ----------------------------------------
+   801+    :      0 (  0.0%) ----------------------------------------
+
+Recommendations:
+   [WARNING] Consider increasing MAX_SEQ_LENGTH
+      Current: 512
+      Recommended: 640
+      (max token: 524, p99: 77)
+
+Memory Estimate for Training:
+   With batch_size=1, max_seq_length=512
+   Estimated VRAM: ~3.5 GB
+
+======================================================================

@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cegid-blue:       #1515E0;
+  --cegid-blue-dark:  #0C0CAA;
+  --cegid-blue-light: #4444F0;
+  --cegid-blue-pale:  #E8E8FC;
+  --cegid-blue-bg:    #F0F0FD;
+  --surface:          #FFFFFF;
+  --surface-muted:    #F7F7FD;
+  --surface-border:   #E4E4F0;
+  --text-primary:     #1A1A2E;
+  --text-secondary:   #5C5C7A;
+  --text-muted:       #6E6E88;  /* WCAG AA on white */
+  --success:          #10B981;
+  --warning:          #F59E0B;
+  --error:            #EF4444;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--text-primary);
+  background: var(--surface-muted);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--cegid-blue-pale); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cegid-blue-light); }
+
+/* Markdown answer styling */
+.answer-content h1,
+.answer-content h2,
+.answer-content h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--cegid-blue);
+  margin: 1rem 0 0.5rem;
+}
+.answer-content h1 { font-size: 1.125rem; font-weight: 600; }
+.answer-content h2 { font-size: 1rem;     font-weight: 600; }
+.answer-content h3 { font-size: 0.9rem;   font-weight: 500; }
+
+.answer-content p          { margin-bottom: 0.75rem; line-height: 1.65; font-size: 0.9rem; }
+.answer-content ul, 
+.answer-content ol         { margin: 0.5rem 0 0.75rem 1.25rem; }
+.answer-content li         { margin-bottom: 0.35rem; font-size: 0.9rem; line-height: 1.6; }
+.answer-content strong     { color: var(--text-primary); font-weight: 600; }
+.answer-content blockquote { 
+  border-left: 3px solid var(--cegid-blue); 
+  padding: 0.5rem 1rem; 
+  margin: 0.75rem 0;
+  background: var(--cegid-blue-bg);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.answer-content code {
+  background: var(--cegid-blue-bg);
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82em;
+  color: var(--cegid-blue);
+}
+.answer-content pre {
+  background: #1A1A2E;
+  color: #E8E8FC;
+  padding: 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.answer-content pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.answer-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+.answer-content th {
+  background: var(--cegid-blue);
+  color: white;
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+  font-weight: 500;
+}
+.answer-content td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+.answer-content tr:hover td {
+  background: var(--cegid-blue-bg);
+}
+
+/* Typing indicator */
+.typing-dots span {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: var(--cegid-blue);
+  border-radius: 50%;
+  margin: 0 2px;
+  animation: bounceTyping 1.2s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounceTyping {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30%            { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Blinking caret at the end of a streaming answer */
+.stream-caret {
+  display: inline-block;
+  width: 7px; height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--cegid-blue);
+  animation: caretBlink 1s steps(2) infinite;
+}
+@keyframes caretBlink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stream-caret, .typing-dots span { animation: none; }
+}
+
+/* Confidence dot */
+.conf-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-left: 6px;
+}

@@ -1,0 +1,90 @@
+{
+  "total_records": 27413,
+  "avg_tokens_exact": 38.69,
+  "avg_tokens_approx": 48.56,
+  "avg_instruction_tokens": 12.63,
+  "avg_response_tokens": 26.07,
+  "median_tokens_exact": 37,
+  "p95_tokens_exact": 57,
+  "p99_tokens_exact": 77,
+  "max_tokens_exact": 524,
+  "min_tokens_exact": 12,
+  "std_tokens_exact": 16.13,
+  "approx_error_avg_pct": 28.03,
+  "tokenizer_used": "C:\\Users\\rouaa\\OneDrive\\Documents\\rag-system\\fine_tuned\\models\\1.0.0\\rag_model\\merged",
+  "processing_time_seconds": 6112.44,
+  "processing_rate_per_second": 4.0,
+  "by_type": {
+    "procedure": {
+      "count": 4596,
+      "avg_tokens": 40.06,
+      "min_tokens": 15,
+      "max_tokens": 524
+    },
+    "scenario": {
+      "count": 3014,
+      "avg_tokens": 42.52,
+      "min_tokens": 17,
+      "max_tokens": 250
+    },
+    "qa": {
+      "count": 5972,
+      "avg_tokens": 30.73,
+      "min_tokens": 12,
+      "max_tokens": 368
+    },
+    "summarization": {
+      "count": 3550,
+      "avg_tokens": 40.03,
+      "min_tokens": 16,
+      "max_tokens": 171
+    },
+    "expert_explanation": {
+      "count": 3341,
+      "avg_tokens": 39.68,
+      "min_tokens": 18,
+      "max_tokens": 455
+    },
+    "comparison": {
+      "count": 3874,
+      "avg_tokens": 42.92,
+      "min_tokens": 18,
+      "max_tokens": 253
+    },
+    "troubleshooting": {
+      "count": 2897,
+      "avg_tokens": 38.92,
+      "min_tokens": 19,
+      "max_tokens": 400
+    },
+    "multi_hop": {
+      "count": 169,
+      "avg_tokens": 65.96,
+      "min_tokens": 27,
+      "max_tokens": 230
+    }
+  },
+  "by_difficulty": {
+    "basic": {
+      "count": 20022,
+      "avg_tokens": 37.42
+    },
+    "advanced": {
+      "count": 3510,
+      "avg_tokens": 40.95
+    },
+    "intermediate": {
+      "count": 3881,
+      "avg_tokens": 43.23
+    }
+  },
+  "token_distribution": {
+    "0-50": 24610,
+    "51-100": 2675,
+    "101-200": 80,
+    "201-400": 42,
+    "401-600": 6,
+    "601-800": 0,
+    "801+": 0
+  }
+}

@@ -1,0 +1,8 @@
+# Docker Prometheus config — scrapes backend running on the host machine.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'rag-fastapi'
+    static_configs:
+      - targets: ['host.docker.internal:8000']

@@ -1,0 +1,68 @@
+# ─────────────────────────────────────────────────
+# Fine-Tuning Pipeline — Requirements
+# Install with: pip install -r requirements_finetune.txt
+# ─────────────────────────────────────────────────
+
+# ── PDF Processing ────────────────────────────────
+PyMuPDF>=1.24.0
+pdfplumber>=0.11.0
+pypdf2>=3.0.0
+Pillow>=10.0.0
+pytesseract>=0.3.10
+
+# ── Docling (advanced PDF/table extraction) ───────
+docling>=1.0.0
+
+# ── Marker (PDF → Markdown) ───────────────────────
+marker-pdf>=0.2.0
+
+# ── NLP & Embeddings ──────────────────────────────
+sentence-transformers>=2.7.0
+transformers>=4.40.0
+tokenizers>=0.19.0
+datasets>=2.19.0
+accelerate>=0.30.0
+
+# ── Vector Search / Dedup ─────────────────────────
+faiss-cpu>=1.8.0
+datasketch>=1.6.4          # MinHash LSH
+
+# ── LLM / Fine-Tuning ─────────────────────────────
+torch>=2.6.0
+bitsandbytes>=0.43.0
+peft>=0.10.0
+trl>=0.8.6
+# unsloth is optional — Phase 8 uses transformers+peft on Windows
+# unsloth>=2024.5
+pyarrow>=21.0.0,<24.0.0    # pyarrow 24+ segfaults with torch on Windows
+
+# ── GGUF Export ───────────────────────────────────
+llama-cpp-python>=0.2.0    # for loading / testing GGUF
+# Note: llama.cpp must be compiled separately for quantization
+
+# ── Experiment Tracking ───────────────────────────
+mlflow>=2.10.0
+
+# ── Evaluation ────────────────────────────────────
+rouge-score>=0.1.2
+bert-score>=0.3.13
+evaluate>=0.4.0
+
+# ── Data & Utilities ──────────────────────────────
+pandas>=2.2.0
+numpy>=1.26.0
+tqdm>=4.66.0
+pyyaml>=6.0.1
+rich>=13.7.0
+jsonlines>=4.0.0
+jinja2>=3.1.0              # HTML report generation
+
+# ── Notebook & Visualization ──────────────────────
+jupyter>=1.0.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+plotly>=5.21.0
+wordcloud>=1.9.0
+
+rouge-score 
+bert-score

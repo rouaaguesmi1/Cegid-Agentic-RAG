@@ -1,0 +1,58 @@
+# Pinned to the versions the project is developed and tested with (Python 3.12).
+
+# Core API
+fastapi==0.136.1
+uvicorn[standard]==0.46.0
+python-multipart==0.0.27
+pydantic==2.13.3
+python-dotenv==1.2.2
+httpx==0.28.1
+psutil==7.2.2
+
+# LLM provider
+openai==2.33.0
+
+# Vector store
+chromadb==1.5.8
+filelock==3.29.0
+
+# Retrieval & embeddings
+sentence-transformers==5.4.1
+rank-bm25==0.2.2
+numpy==2.4.4
+
+# PDF ingestion & report generation
+unstructured[pdf]==0.22.26
+pdfplumber==0.11.9
+PyMuPDF==1.27.2.3
+reportlab==4.5.1
+
+# OCR (also needs the Tesseract program, which pip does not install)
+pytesseract==0.3.13
+Pillow==12.2.0
+
+# Language detection; translation is only used if ALLOW_EXTERNAL_TRANSLATION=true
+langdetect==1.0.9
+deep-translator==1.11.4
+
+# Password hashing
+bcrypt==5.0.0
+
+# Monitoring & cache
+prometheus-client==0.25.0
+redis==7.4.0
+mlflow==3.14.0
+
+# Reranker explanations
+lime==0.2.0.1
+
+# Optional cegid mode (fine_tuned/assistant.py); torch is also used by the reranker
+torch==2.11.0
+transformers==5.7.0
+accelerate==1.13.0
+
+# tools/collector
+tqdm==4.67.3
+
+# Testing
+pytest==9.0.3

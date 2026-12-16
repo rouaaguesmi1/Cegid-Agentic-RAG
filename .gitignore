@@ -1,0 +1,66 @@
+# Environment & secrets
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+dist/
+build/
+
+# Node.js
+node_modules/
+.next/
+out/
+
+# Data (local persistence)
+backend/data/chroma/
+backend/data/uploads/
+backend/data/logs/
+backend/data/images/
+backend/data/*.json
+backend/data/*.jsonl
+
+# Logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Databases, backups and runtime state
+*.db
+*.db-shm
+*.db-wal
+*.db.bak*
+backend/data/
+mlruns/
+services/
+.pytest_cache/
+*.tsbuildinfo
+.env.*
+!.env.example
+
+# Fine-tuning corpus, datasets and weights (large / proprietary)
+fine_tuned/data/
+fine_tuned/extracted/
+fine_tuned/dataset/
+fine_tuned/models/**/checkpoints/
+fine_tuned/models/**/lora/
+fine_tuned/models/**/adapter/
+fine_tuned/models/**/merged/
+fine_tuned/evaluation/**/results.json
+*.safetensors
+*.gguf
+unsloth_compiled_cache/

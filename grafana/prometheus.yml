@@ -1,0 +1,8 @@
+# Local (native) Prometheus config — scrapes backend on the host.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'rag-fastapi'
+    static_configs:
+      - targets: ['localhost:8000']

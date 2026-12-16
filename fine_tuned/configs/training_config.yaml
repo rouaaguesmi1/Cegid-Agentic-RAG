@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────
+# Training Configuration — QLoRA with Unsloth
+# Phase 8: Fine-Tuning Hyperparameters
+# ─────────────────────────────────────────────────
+
+model:
+  base_model: "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
+  alternative: "unsloth/Qwen2.5-14B-Instruct-bnb-4bit"
+  max_seq_length: 4096
+  load_in_4bit: true
+  dtype: null   # auto-detect float16 / bfloat16
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  bias: "none"
+  use_gradient_checkpointing: "unsloth"
+  use_rslora: false
+  use_dora: false
+
+training:
+  output_dir: "models/checkpoints"
+  num_train_epochs: 3
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  gradient_accumulation_steps: 4
+  warmup_ratio: 0.03
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  lr_scheduler_type: "cosine"
+  optim: "adamw_8bit"
+  fp16: false
+  bf16: true
+  packing: true
+  dataset_text_field: "text"
+  max_steps: -1
+  save_steps: 100
+  eval_steps: 100
+  logging_steps: 10
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  report_to: "mlflow"
+  seed: 42
+  dataloader_num_workers: 2
+
+paths:
+  dataset_train: "dataset/train/train.jsonl"
+  dataset_validation: "dataset/validation/validation.jsonl"
+  lora_output: "models/lora"
+  merged_output: "models/merged"
+  gguf_output: "models/gguf"
+
+mlflow:
+  experiment_name: "cegid-retail-qwen-qlora"
+  tracking_uri: "experiments/mlruns"
+  run_tags:
+    project: "cegid-retail-finetune"
+    model: "Qwen2.5-7B-Instruct"
+    method: "QLoRA"
+
+chat_template: |
+  {% for message in messages %}
+  {% if message['role'] == 'system' %}
+  <|im_start|>system
+  {{ message['content'] }}<|im_end|>
+  {% elif message['role'] == 'user' %}
+  <|im_start|>user
+  {{ message['content'] }}<|im_end|>
+  {% elif message['role'] == 'assistant' %}
+  <|im_start|>assistant
+  {{ message['content'] }}<|im_end|>
+  {% endif %}
+  {% endfor %}
+  {% if add_generation_prompt %}<|im_start|>assistant{% endif %}

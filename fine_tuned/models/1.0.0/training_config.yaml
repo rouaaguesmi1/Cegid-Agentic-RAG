@@ -1,0 +1,14 @@
+backend: transformers+peft
+batch_size: 1
+grad_accum_steps: 8
+learning_rate: 0.0002
+lora_alpha: 16
+lora_dropout: 0.1
+lora_r: 8
+max_grad_norm: 0.3
+max_seq_length: 512
+max_steps: 200
+model_name: unsloth/gemma-2-2b-it-bnb-4bit
+optimizer: adamw_8bit
+scheduler: linear
+version: 1.0.0
